@@ -1,0 +1,141 @@
+name: CI - Action
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - action.yml
+      - .github/workflows/ci--action.yml
+  pull_request:
+    paths:
+      - action.yml
+      - .github/workflows/ci--action.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs the action on a small outdated repository, without opening a pull request.
+  dry-run:
+    name: ${{ matrix.language }} ${{ matrix.command }}
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, ruby]
+        command: [runtime, packages]
+    steps:
+      - name: Create an outdated repository
+        run: |
+          set -euo pipefail
+          git init --quiet --initial-branch master .
+          echo '/.action/' >> .git/info/exclude
+          mkdir app
+          echo 3.14.7 > .python-version
+          echo 3.4.13 > .ruby-version
+          printf '## 1. Environment\n\n- Python 3.14.7\n- Ruby 3.4.13\n- six 1.16.0\n- rake 13.0.6\n' > README.md
+          echo 'six==1.16.0' > app/requirements.txt
+          echo 'six==1.16.0' > app/requirements.lock
+          printf "source 'https://rubygems.org'\n\ngem 'rake', '~> 13.0.6'\n" > app/Gemfile
+          printf 'GEM\n  remote: https://rubygems.org/\n  specs:\n    rake (13.0.6)\n\nPLATFORMS\n  ruby\n  x86_64-linux\n\nDEPENDENCIES\n  rake (~> 13.0.6)\n\nBUNDLED WITH\n   2.6.9\n' > app/Gemfile.lock
+          git add .
+          git -c user.name=ci -c user.email=ci@example.com commit --quiet --message 'Outdated repository'
+      - uses: actions/checkout@v7
+        with:
+          path: .action
+      - name: Run the action
+        id: first
+        uses: ./.action
+        with:
+          language: ${{ matrix.language }}
+          command: ${{ matrix.command }}
+          directory: app
+      - name: Check the changes and the description
+        env:
+          TARGET: ${{ matrix.language }}-${{ matrix.command }}
+          CHANGED: ${{ steps.first.outputs.changed }}
+          OLD: ${{ steps.first.outputs.old }}
+          NEW: ${{ steps.first.outputs.new }}
+          BODY_PATH: ${{ steps.first.outputs.body-path }}
+          PULL_REQUEST: ${{ steps.first.outputs.pull-request-number }}
+        run: |
+          set -euxo pipefail
+          git diff
+          test "$CHANGED" = 'true'
+          test -z "$PULL_REQUEST"
+          grep -q '^## 1. Overview' "$BODY_PATH"
+          files="$(git status --porcelain | cut -c 4- | paste -sd ' ')"
+          case "$TARGET" in
+            python-runtime)
+              test "$OLD" = 3.14.7
+              test "$(cat .python-version)" = "$NEW"
+              grep -qx -- "- Python ${NEW}" README.md
+              test "$files" = '.python-version README.md'
+              ;;
+            ruby-runtime)
+              test "$OLD" = 3.4.13
+              test "$(cat .ruby-version)" = "$NEW"
+              grep -qx -- "- Ruby ${NEW}" README.md
+              test "$files" = '.ruby-version README.md'
+              ;;
+            python-packages)
+              version="$(sed -n 's/^six==//p' app/requirements.txt)"
+              test "$version" != 1.16.0
+              # Only the project's libraries and pip belong in the lockfile.
+              test "$(sed 's/==.*//' app/requirements.lock | paste -sd ' ')" = 'six pip'
+              grep -qx -- "- six ${version}" README.md
+              test "$files" = 'README.md app/requirements.lock app/requirements.txt'
+              ;;
+            ruby-packages)
+              version="$(sed -n "s/^gem 'rake', '~> \(.*\)'/\1/p" app/Gemfile)"
+              test "$version" != 13.0.6
+              grep -q "^    rake (${version})" app/Gemfile.lock
+              grep -qx -- "- rake ${version}" README.md
+              test "$files" = 'README.md app/Gemfile app/Gemfile.lock'
+              ;;
+          esac
+      - name: Commit the changes
+        run: git -c user.name=ci -c user.email=ci@example.com commit --all --quiet --message 'Up to date'
+      - name: Run the action again
+        id: second
+        uses: ./.action
+        with:
+          language: ${{ matrix.language }}
+          command: ${{ matrix.command }}
+          directory: app
+      - name: Check that nothing is left to update
+        env:
+          CHANGED: ${{ steps.second.outputs.changed }}
+        run: |
+          set -euxo pipefail
+          test "$CHANGED" = 'false'
+          test -z "$(git status --porcelain)"
+
+  invalid-inputs:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: language
+        continue-on-error: true
+        uses: ./
+        with:
+          language: cobol
+          command: runtime
+      - id: command
+        continue-on-error: true
+        uses: ./
+        with:
+          language: ruby
+          command: everything
+      - name: Check that both were rejected
+        env:
+          LANGUAGE_OUTCOME: ${{ steps.language.outcome }}
+          COMMAND_OUTCOME: ${{ steps.command.outcome }}
+        run: |
+          set -euo pipefail
+          test "$LANGUAGE_OUTCOME" = 'failure'
+          test "$COMMAND_OUTCOME" = 'failure'

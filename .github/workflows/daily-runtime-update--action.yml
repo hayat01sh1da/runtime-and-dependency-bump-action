@@ -1,0 +1,32 @@
+# This workflow bumps the Ruby version pinned in action.yml every day to the
+# latest stable release that ruby/setup-ruby@v1 can install, and opens a pull
+# request when a newer release is available. It runs this repository's own action.
+
+name: Daily Runtime Update - Action
+
+on:
+  schedule:
+    # 0:00 JST every day
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update_ruby_runtime:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          language: ruby
+          command: runtime
+          label: Action
+          pull-request: 'true'
+          branch: ${{ github.repository_owner }}/daily/action/update-ruby-version
+          title-prefix: "[Daily][Action] "
+          reviewers: ${{ github.repository_owner }}
+          assignees: ${{ github.repository_owner }}

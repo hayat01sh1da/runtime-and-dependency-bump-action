@@ -1,0 +1,221 @@
+name: Runtime and Dependency Bump
+description: >-
+  Bump the pinned Python or Ruby version, or pip libraries and gems, and open
+  a pull request that explains the changes
+author: hayat01sh1da
+branding:
+  icon: feather
+  color: blue
+
+inputs:
+  language:
+    description: "Language to update: python or ruby"
+    required: true
+  command:
+    description: "What to update: runtime (the pinned language version) or packages (pip libraries or gems)"
+    required: true
+  directory:
+    description: "packages only: directory that holds the requirements.txt or the Gemfile"
+    required: false
+    default: '.'
+  skip-toolchain:
+    description: "packages only: leave pip, or RubyGems and Bundler, at their installed versions"
+    required: false
+    default: 'false'
+  label:
+    description: >-
+      Ending of the workflow name quoted in the pull request description:
+      "Daily Runtime Update - <label>" or "Daily Dependencies Update - <label>"
+      (default: Python or Ruby)
+    required: false
+    default: ''
+  pull-request:
+    description: Open or update a pull request with the changes; otherwise they stay in the working tree
+    required: false
+    default: 'false'
+  token:
+    description: >-
+      Token used to open the pull request. The default GITHUB_TOKEN works when
+      the job grants `contents: write` and `pull-requests: write`.
+    required: false
+    default: ${{ github.token }}
+  branch:
+    description: "pull-request only: branch to push (default: bump/<language>-<command>, plus the directory)"
+    required: false
+    default: ''
+  title-prefix:
+    description: "pull-request only: text put before the title and the commit message, e.g. '[Daily] '"
+    required: false
+    default: ''
+  reviewers:
+    description: "pull-request only: comma-separated GitHub usernames to request a review from"
+    required: false
+    default: ''
+  assignees:
+    description: "pull-request only: comma-separated GitHub usernames to assign"
+    required: false
+    default: ''
+
+outputs:
+  changed:
+    description: "'true' when the run changed files"
+    value: ${{ steps.bump.outputs.changed }}
+  old:
+    description: "runtime only: the version pinned before the run"
+    value: ${{ steps.bump.outputs.old }}
+  new:
+    description: "runtime only: the version pinned after the run"
+    value: ${{ steps.bump.outputs.new }}
+  body-path:
+    description: File that holds the pull request description when 'changed' is 'true'
+    value: ${{ steps.prepare.outputs.body-path }}
+  pull-request-number:
+    description: Number of the pull request, empty when none was opened or updated
+    value: ${{ steps.pull-request.outputs.pull-request-number }}
+  pull-request-url:
+    description: URL of the pull request, empty when none was opened or updated
+    value: ${{ steps.pull-request.outputs.pull-request-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the Inputs
+      id: prepare
+      shell: bash
+      env:
+        BUMP_LANGUAGE: ${{ inputs.language }}
+        BUMP_COMMAND: ${{ inputs.command }}
+        BUMP_DIRECTORY: ${{ inputs.directory }}
+        BUMP_BRANCH: ${{ inputs.branch }}
+      run: |
+        set -euo pipefail
+        case "$BUMP_LANGUAGE" in
+          python | ruby) ;;
+          *) echo "::error::language must be python or ruby, not '${BUMP_LANGUAGE}'."; exit 1 ;;
+        esac
+        case "$BUMP_COMMAND" in
+          runtime | packages) ;;
+          *) echo "::error::command must be runtime or packages, not '${BUMP_COMMAND}'."; exit 1 ;;
+        esac
+
+        # packages installs with the project's own version, if one is pinned.
+        directory="${BUMP_DIRECTORY%/}"
+        version_file=''
+        for file in "${directory:-.}/.${BUMP_LANGUAGE}-version" ".${BUMP_LANGUAGE}-version"; do
+          if [ -f "$file" ]; then version_file="$file"; break; fi
+        done
+        version=''
+        if [ -n "$version_file" ]; then version="$(head -n 1 "$version_file" | tr -d '[:space:]')"; fi
+
+        branch="$BUMP_BRANCH"
+        if [ -z "$branch" ]; then
+          branch="bump/${BUMP_LANGUAGE}-${BUMP_COMMAND}"
+          directory="${directory#./}"
+          if [ "$BUMP_COMMAND" = 'packages' ] && [ -n "$directory" ] && [ "$directory" != '.' ]; then
+            branch="${branch}-${directory//\//-}"
+          fi
+        fi
+
+        workspace="$(mktemp -d "${RUNNER_TEMP}/bump-XXXXXX")"
+        {
+          echo "version=${version}"
+          echo "branch=${branch}"
+          echo "workspace=${workspace}"
+          echo "body-path=${workspace}/pr_body.md"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Setup Python for the Project
+      if: ${{ inputs.language == 'python' && inputs.command == 'packages' && steps.prepare.outputs.version != '' }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ steps.prepare.outputs.version }}
+
+    - name: Setup Ruby for the Project
+      if: ${{ inputs.language == 'ruby' && inputs.command == 'packages' && steps.prepare.outputs.version != '' }}
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ${{ steps.prepare.outputs.version }}
+
+    # A runtime bump installs nothing for the project, so it does not need the project's version.
+    - name: Setup Ruby for the Tool
+      if: ${{ inputs.language == 'ruby' && inputs.command == 'runtime' }}
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: 4.1.0
+
+    - name: Run the Update
+      id: bump
+      shell: bash
+      env:
+        # Pinned so existing action tags keep their behaviour; bumped per action release.
+        SPREEN_BUMP_VERSION: 0.1.1
+        # Raises the rate limit of the release-notes lookups. A custom `token` is not passed on.
+        GH_TOKEN: ${{ github.token }}
+        BUMP_LANGUAGE: ${{ inputs.language }}
+        BUMP_COMMAND: ${{ inputs.command }}
+        BUMP_DIRECTORY: ${{ inputs.directory }}
+        BUMP_SKIP_TOOLCHAIN: ${{ inputs.skip-toolchain }}
+        BUMP_LABEL: ${{ inputs.label }}
+        BUMP_WORKSPACE: ${{ steps.prepare.outputs.workspace }}
+        BUMP_BODY: ${{ steps.prepare.outputs.body-path }}
+      run: |
+        set -euo pipefail
+        args=("$BUMP_COMMAND" --body "$BUMP_BODY")
+        if [ -n "$BUMP_LABEL" ]; then args+=(--label "$BUMP_LABEL"); fi
+        if [ "$BUMP_COMMAND" = 'packages' ]; then
+          args+=(--directory "$BUMP_DIRECTORY")
+          if [ "$BUMP_SKIP_TOOLCHAIN" = 'true' ]; then args+=(--skip-toolchain); fi
+        fi
+
+        if [ "$BUMP_LANGUAGE" = 'python' ]; then
+          if [ "$BUMP_COMMAND" = 'packages' ]; then
+            # requirements.lock is a freeze of the whole environment, so start from an empty one.
+            "$(command -v python || command -v python3)" -m venv "${BUMP_WORKSPACE}/venv"
+            args+=(--python "${BUMP_WORKSPACE}/venv/bin/python")
+          fi
+          pipx run --spec "spreen-bump==${SPREEN_BUMP_VERSION}" bump-python "${args[@]}"
+        else
+          gem install spreen-bump --version "$SPREEN_BUMP_VERSION" --no-document
+          bump-ruby "${args[@]}"
+        fi
+
+    - name: Compose the Title
+      id: title
+      if: ${{ inputs.pull-request == 'true' }}
+      shell: bash
+      env:
+        BUMP_LANGUAGE: ${{ inputs.language }}
+        BUMP_COMMAND: ${{ inputs.command }}
+        BUMP_DIRECTORY: ${{ inputs.directory }}
+        BUMP_OLD: ${{ steps.bump.outputs.old }}
+        BUMP_NEW: ${{ steps.bump.outputs.new }}
+      run: |
+        set -euo pipefail
+        case "${BUMP_LANGUAGE}-${BUMP_COMMAND}" in
+          python-runtime) title="Bump Python from ${BUMP_OLD} to ${BUMP_NEW}" ;;
+          ruby-runtime) title="Bump Ruby from ${BUMP_OLD} to ${BUMP_NEW}" ;;
+          python-packages) title='Update pip Libraries' ;;
+          ruby-packages) title='Update Gems' ;;
+        esac
+        directory="${BUMP_DIRECTORY%/}"
+        directory="${directory#./}"
+        if [ "$BUMP_COMMAND" = 'packages' ] && [ -n "$directory" ] && [ "$directory" != '.' ]; then
+          title="${title} in ${directory}"
+        fi
+        echo "title=${title}" >> "$GITHUB_OUTPUT"
+
+    # Also runs for packages without changes: it then closes a pull request that is no longer needed.
+    - name: Open the Pull Request
+      id: pull-request
+      if: ${{ inputs.pull-request == 'true' && (steps.bump.outputs.changed == 'true' || inputs.command == 'packages') }}
+      uses: peter-evans/create-pull-request@v8
+      with:
+        token: ${{ inputs.token }}
+        sign-commits: true
+        branch: ${{ steps.prepare.outputs.branch }}
+        delete-branch: true
+        commit-message: ${{ inputs.title-prefix }}${{ steps.title.outputs.title }}
+        title: ${{ inputs.title-prefix }}${{ steps.title.outputs.title }}
+        body-path: ${{ steps.prepare.outputs.body-path }}
+        reviewers: ${{ inputs.reviewers }}
+        assignees: ${{ inputs.assignees }}
