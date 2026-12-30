@@ -141,7 +141,7 @@ runs:
       if: ${{ inputs.language == 'ruby' && inputs.command == 'runtime' }}
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: 4.0.10
+        ruby-version: 4.1.0
 
     - name: Run the Update
       id: bump
