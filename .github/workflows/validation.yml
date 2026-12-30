@@ -1,0 +1,32 @@
+name: Validation
+on:
+  push:
+    branches: [validation/pull-requests]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  open:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: ruby, command: runtime }
+          - { language: python, command: packages }
+    steps:
+      - uses: actions/checkout@v7
+      - id: bump
+        uses: ./
+        with:
+          language: ${{ matrix.language }}
+          command: ${{ matrix.command }}
+          directory: app
+          pull-request: 'true'
+          title-prefix: "[Validation] "
+          reviewers: ${{ github.repository_owner }}
+          assignees: ${{ github.repository_owner }}
+      - run: test -n "$URL" && echo "$URL"
+        env:
+          URL: ${{ steps.bump.outputs.pull-request-url }}
