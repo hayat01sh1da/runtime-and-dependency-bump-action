@@ -1,6 +1,6 @@
 name: Runtime and Dependency Bump
 description: >-
-  Bump the pinned Python or Ruby version, or pip libraries and gems, and open
+  Bump the pinned Python, Ruby or Node.js version, or the packages, and open
   a pull request that explains the changes
 author: hayat01sh1da
 branding:
@@ -9,24 +9,24 @@ branding:
 
 inputs:
   language:
-    description: "Language to update: python or ruby"
+    description: "Language to update: python, ruby or nodejs"
     required: true
   command:
-    description: "What to update: runtime (the pinned language version) or packages (pip libraries or gems)"
+    description: "What to update: runtime (the pinned language version) or packages (pip libraries, gems or npm packages)"
     required: true
   directory:
-    description: "packages only: directory that holds the requirements.txt or the Gemfile"
+    description: "packages only: directory that holds the requirements.txt, the Gemfile or the package.json"
     required: false
     default: '.'
   skip-toolchain:
-    description: "packages only: leave pip, or RubyGems and Bundler, at their installed versions"
+    description: "packages only: leave pip, RubyGems and Bundler, or pnpm at their installed versions"
     required: false
     default: 'false'
   label:
     description: >-
       Ending of the workflow name quoted in the pull request description:
       "Daily Runtime Update - <label>" or "Daily Dependencies Update - <label>"
-      (default: Python or Ruby)
+      (default: Python, Ruby or Node.js)
     required: false
     default: ''
   pull-request:
@@ -90,8 +90,9 @@ runs:
       run: |
         set -euo pipefail
         case "$BUMP_LANGUAGE" in
-          python | ruby) ;;
-          *) echo "::error::language must be python or ruby, not '${BUMP_LANGUAGE}'."; exit 1 ;;
+          python | ruby) names=".${BUMP_LANGUAGE}-version" ;;
+          nodejs) names='.node-version .nvmrc' ;;
+          *) echo "::error::language must be python, ruby or nodejs, not '${BUMP_LANGUAGE}'."; exit 1 ;;
         esac
         case "$BUMP_COMMAND" in
           runtime | packages) ;;
@@ -101,8 +102,10 @@ runs:
         # packages installs with the project's own version, if one is pinned.
         directory="${BUMP_DIRECTORY%/}"
         version_file=''
-        for file in "${directory:-.}/.${BUMP_LANGUAGE}-version" ".${BUMP_LANGUAGE}-version"; do
-          if [ -f "$file" ]; then version_file="$file"; break; fi
+        for folder in "${directory:-.}" .; do
+          for name in $names; do
+            if [ -f "${folder}/${name}" ]; then version_file="${folder}/${name}"; break 2; fi
+          done
         done
         version=''
         if [ -n "$version_file" ]; then version="$(head -n 1 "$version_file" | tr -d '[:space:]')"; fi
@@ -136,6 +139,13 @@ runs:
       with:
         ruby-version: ${{ steps.prepare.outputs.version }}
 
+    - name: Setup Node.js for the Project
+      if: ${{ inputs.language == 'nodejs' && inputs.command == 'packages' && steps.prepare.outputs.version != '' }}
+      uses: actions/setup-node@v6
+      with:
+        node-version: ${{ steps.prepare.outputs.version }}
+        package-manager-cache: false
+
     # A runtime bump installs nothing for the project, so it does not need the project's version.
     - name: Setup Ruby for the Tool
       if: ${{ inputs.language == 'ruby' && inputs.command == 'runtime' }}
@@ -143,12 +153,20 @@ runs:
       with:
         ruby-version: 4.1.0
 
+    - name: Setup Node.js for the Tool
+      if: ${{ inputs.language == 'nodejs' && inputs.command == 'runtime' }}
+      uses: actions/setup-node@v6
+      with:
+        node-version: 26.15.1
+        package-manager-cache: false
+
     - name: Run the Update
       id: bump
       shell: bash
       env:
         # Pinned so existing action tags keep their behaviour; bumped per action release.
         SPREEN_BUMP_VERSION: 0.1.1
+        SPREEN_BUMP_NPM_VERSION: 1.0.0
         # Raises the rate limit of the release-notes lookups. A custom `token` is not passed on.
         GH_TOKEN: ${{ github.token }}
         BUMP_LANGUAGE: ${{ inputs.language }}
@@ -174,6 +192,21 @@ runs:
             args+=(--python "${BUMP_WORKSPACE}/venv/bin/python")
           fi
           pipx run --spec "spreen-bump==${SPREEN_BUMP_VERSION}" bump-python "${args[@]}"
+        elif [ "$BUMP_LANGUAGE" = 'nodejs' ]; then
+          tools=("spreen-bump@${SPREEN_BUMP_NPM_VERSION}")
+          if [ "$BUMP_COMMAND" = 'packages' ]; then
+            # Node.js 25 and later do not ship Corepack, so install the pnpm that package.json pins.
+            pnpm="$(node -e '
+              const { existsSync, readFileSync } = require("node:fs");
+              const pins = process.argv.slice(1).filter((path) => existsSync(path))
+                .map((path) => JSON.parse(readFileSync(path, "utf8")).packageManager ?? "");
+              console.log(/^pnpm@[0-9][0-9A-Za-z.-]*/.exec(pins.find(Boolean) ?? "")?.[0] ?? "pnpm@latest");
+            ' "${BUMP_DIRECTORY%/}/package.json" package.json)"
+            tools+=("$pnpm")
+          fi
+          # Outside of the repository, so that neither its files nor its .npmrc are involved.
+          (cd "$BUMP_WORKSPACE" && npm install --no-audit --no-fund --prefix "${BUMP_WORKSPACE}/tools" "${tools[@]}")
+          PATH="${BUMP_WORKSPACE}/tools/node_modules/.bin:${PATH}" bump-node "${args[@]}"
         else
           gem install spreen-bump --version "$SPREEN_BUMP_VERSION" --no-document
           bump-ruby "${args[@]}"
@@ -194,8 +227,10 @@ runs:
         case "${BUMP_LANGUAGE}-${BUMP_COMMAND}" in
           python-runtime) title="Bump Python from ${BUMP_OLD} to ${BUMP_NEW}" ;;
           ruby-runtime) title="Bump Ruby from ${BUMP_OLD} to ${BUMP_NEW}" ;;
+          nodejs-runtime) title="Bump Node.js from ${BUMP_OLD} to ${BUMP_NEW}" ;;
           python-packages) title='Update pip Libraries' ;;
           ruby-packages) title='Update Gems' ;;
+          nodejs-packages) title='Update npm Packages' ;;
         esac
         directory="${BUMP_DIRECTORY%/}"
         directory="${directory#./}"
