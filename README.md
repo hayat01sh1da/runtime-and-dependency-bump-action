@@ -6,7 +6,8 @@
 
 Keep the Python, Ruby or Node.js version of a repository, and its pip libraries, gems or npm packages, up to date from a scheduled workflow.  
 Each update opens a pull request that explains what changed, with release notes and a dependency graph.  
-This action is a thin adapter over `spreen-bump`, published [on PyPI](https://pypi.org/project/spreen-bump/) for Python, [on RubyGems](https://rubygems.org/gems/spreen-bump) for Ruby and [on npm](https://www.npmjs.com/package/spreen-bump) for Node.js.
+This action is a thin adapter over `spreen-bump`, published [on PyPI](https://pypi.org/project/spreen-bump/) for Python, [on RubyGems](https://rubygems.org/gems/spreen-bump) for Ruby and [on npm](https://www.npmjs.com/package/spreen-bump) for Node.js.  
+Its source code is in the repository [hayat01sh1da/spreen-bump](https://github.com/hayat01sh1da/spreen-bump).
 
 ## 1. Usage
 
@@ -30,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: hayat01sh1da/runtime-and-dependency-bump-action@v0.2.0
+      - uses: hayat01sh1da/runtime-and-dependency-bump-action@v1
         with:
           language: ruby
           command: runtime
@@ -93,7 +94,7 @@ Of the package managers for Node.js, only pnpm is supported.
 
 ## 6. Versioning
 
-- Pin the exact tag (`@v0.2.0`) or a commit SHA for now; a floating major (`@v1`) arrives with `v1.0.0`, and from then on pinning `@v1` receives fixes automatically.
+- `@v1` receives fixes and new features automatically; breaking changes come with a new major version. For a fixed version, pin the exact tag (`@v1.0.0`) or a commit SHA.
 - Each action release pins an exact `spreen-bump` version, so existing tags keep their behaviour; package upgrades arrive via new action releases.
 
 ## 7. Development
