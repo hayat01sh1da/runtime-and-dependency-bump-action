@@ -4,9 +4,9 @@
 [![Daily README Update](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/Daily%20README%20Update/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions?query=workflow%3A%22Daily%20README%20Update%22)
 [![Daily Runtime Update - Action](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/Daily%20Runtime%20Update%20-%20Action/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions?query=workflow%3A%22Daily%20Runtime%20Update%20-%20Action%22)
 
-Keep the Python or Ruby version of a repository, and its pip libraries or gems, up to date from a scheduled workflow.  
+Keep the Python, Ruby or Node.js version of a repository, and its pip libraries, gems or npm packages, up to date from a scheduled workflow.  
 Each update opens a pull request that explains what changed, with release notes and a dependency graph.  
-This action is a thin adapter over `spreen-bump`, published [on PyPI](https://pypi.org/project/spreen-bump/) for Python and [on RubyGems](https://rubygems.org/gems/spreen-bump) for Ruby.
+This action is a thin adapter over `spreen-bump`, published [on PyPI](https://pypi.org/project/spreen-bump/) for Python, [on RubyGems](https://rubygems.org/gems/spreen-bump) for Ruby and [on npm](https://www.npmjs.com/package/spreen-bump) for Node.js.
 
 ## 1. Usage
 
@@ -44,15 +44,18 @@ Keep the two in separate workflows, so that a new language version and routine p
 |:-|:-|:-|
 |`python` |The version in `.python-version`, and every documented copy of it |pip and the libraries of `requirements.txt` / `requirements.lock`, major versions included |
 |`ruby` |The version in `.ruby-version`, and every documented copy of it |RubyGems, Bundler and the gems of `Gemfile` / `Gemfile.lock`, within their major versions |
+|`nodejs` |The version in `.node-version` or `.nvmrc`, and every documented copy of it |pnpm and the packages of `package.json` / `pnpm-lock.yaml`, within the ranges of `package.json` |
 
-The [spreen-bump README](https://github.com/hayat01sh1da/spreen-bump#3-what-each-command-does) describes both commands in detail.
+The [spreen-bump README](https://github.com/hayat01sh1da/spreen-bump#3-what-each-command-does) describes both commands in detail.  
+Of the package managers for Node.js, only pnpm is supported.
 
 ## 2. Requirements
 
 - **Runner**: Linux. The action is tested on `ubuntu-latest`; Python updates need `pipx`, which GitHub's own runners include.
-- **`runtime`**: a full version such as `4.1.0` in the version file at the repository root, or in the `python-version` / `ruby-version` input of an `action.yml` there.
-- **`packages`**: runs on the version in `<directory>/.python-version` or `<directory>/.ruby-version`, then on the one at the repository root.  
-  Without a version file it uses the Python or Ruby already on `PATH`. The gem needs Ruby 3.4 or later.  
+- **`runtime`**: a full version such as `4.1.0` in the version file at the repository root, or in the `python-version` / `ruby-version` / `node-version` input of an `action.yml` there.
+- **`packages`**: runs on the version in `<directory>/.python-version`, `<directory>/.ruby-version`, or `<directory>/.node-version` or `.nvmrc`, then on the one at the repository root.  
+  Without a version file it uses the Python, Ruby or Node.js already on `PATH`. The gem needs Ruby 3.4 or later, the npm package Node.js 22.18 or later.  
+  For Node.js, the action installs the pnpm version pinned as `packageManager` in `package.json`, or the latest one.
   The runner must be able to install the pinned version: newer runner images offer only the latest patch release of each older Ruby series.
 - **Native libraries**: install the system packages your gems or pip libraries compile against in an earlier step.
 
@@ -60,11 +63,11 @@ The [spreen-bump README](https://github.com/hayat01sh1da/spreen-bump#3-what-each
 
 |Input |Default |Description |
 |:-|:-|:-|
-|`language` |(required) |`python` or `ruby`. |
+|`language` |(required) |`python`, `ruby` or `nodejs`. |
 |`command` |(required) |`runtime` or `packages`. |
-|`directory` |`.` |`packages` only: directory that holds the `requirements.txt` or the `Gemfile`. |
-|`skip-toolchain` |`false` |`packages` only: leave pip, or RubyGems and Bundler, at their installed versions. |
-|`label` |`Python` / `Ruby` |Ending of the workflow name quoted in the description: `Daily Runtime Update - <label>` or `Daily Dependencies Update - <label>`. |
+|`directory` |`.` |`packages` only: directory that holds the `requirements.txt`, the `Gemfile` or the `package.json`. |
+|`skip-toolchain` |`false` |`packages` only: leave pip, RubyGems and Bundler, or pnpm at their installed versions. |
+|`label` |`Python` / `Ruby` / `Node.js` |Ending of the workflow name quoted in the description: `Daily Runtime Update - <label>` or `Daily Dependencies Update - <label>`. |
 |`pull-request` |`false` |Open or update a pull request. Otherwise the changes stay in the working tree for your own steps. |
 |`token` |`github.token` |Token used to open the pull request. See § 5. |
 |`branch` |`bump/<language>-<command>` |Branch to push. For `packages` in a subdirectory, the directory is appended. |
@@ -96,7 +99,7 @@ The [spreen-bump README](https://github.com/hayat01sh1da/spreen-bump#3-what-each
 ## 7. Development
 
 The updates themselves live in [hayat01sh1da/spreen-bump](https://github.com/hayat01sh1da/spreen-bump) — file behaviour issues there, and action-specific issues here.  
-`CI - Action` runs the action against an outdated sample repository for both languages and both commands.
+`CI - Action` runs the action against an outdated sample repository for every language and both commands.
 
 ## 8. License
 
