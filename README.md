@@ -1,6 +1,7 @@
 # Runtime and Dependency Bump
 
 [![CI - Action](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/CI%20-%20Action/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions/workflows/ci--action.yml)
+[![Daily README Update](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/Daily%20README%20Update/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions?query=workflow%3A%22Daily%20README%20Update%22)
 [![Daily Runtime Update - Action](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/Daily%20Runtime%20Update%20-%20Action/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions?query=workflow%3A%22Daily%20Runtime%20Update%20-%20Action%22)
 
 Keep the Python or Ruby version of a repository, and its pip libraries or gems, up to date from a scheduled workflow.  
