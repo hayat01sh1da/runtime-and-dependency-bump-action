@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: hayat01sh1da/runtime-and-dependency-bump-action@v0.1.0
+      - uses: hayat01sh1da/runtime-and-dependency-bump-action@v0.2.0
         with:
           language: ruby
           command: runtime
@@ -93,7 +93,7 @@ Of the package managers for Node.js, only pnpm is supported.
 
 ## 6. Versioning
 
-- Pin the exact tag (`@v0.1.0`) or a commit SHA for now; a floating major (`@v1`) arrives with `v1.0.0`, and from then on pinning `@v1` receives fixes automatically.
+- Pin the exact tag (`@v0.2.0`) or a commit SHA for now; a floating major (`@v1`) arrives with `v1.0.0`, and from then on pinning `@v1` receives fixes automatically.
 - Each action release pins an exact `spreen-bump` version, so existing tags keep their behaviour; package upgrades arrive via new action releases.
 
 ## 7. Development
