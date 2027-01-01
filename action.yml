@@ -44,7 +44,7 @@ inputs:
     required: false
     default: ''
   title-prefix:
-    description: "pull-request only: text put before the title and the commit message, e.g. '[Daily] '"
+    description: "pull-request only: text put before the title and the commit message, e.g. '[Daily][Ruby] '; the title does not name the directory"
     required: false
     default: ''
   reviewers:
@@ -219,7 +219,6 @@ runs:
       env:
         BUMP_LANGUAGE: ${{ inputs.language }}
         BUMP_COMMAND: ${{ inputs.command }}
-        BUMP_DIRECTORY: ${{ inputs.directory }}
         BUMP_OLD: ${{ steps.bump.outputs.old }}
         BUMP_NEW: ${{ steps.bump.outputs.new }}
       run: |
@@ -228,15 +227,10 @@ runs:
           python-runtime) title="Bump Python from ${BUMP_OLD} to ${BUMP_NEW}" ;;
           ruby-runtime) title="Bump Ruby from ${BUMP_OLD} to ${BUMP_NEW}" ;;
           nodejs-runtime) title="Bump Node.js from ${BUMP_OLD} to ${BUMP_NEW}" ;;
-          python-packages) title='Update pip Libraries' ;;
-          ruby-packages) title='Update Gems' ;;
-          nodejs-packages) title='Update npm Packages' ;;
+          python-packages) title='Update pip Library Dependencies' ;;
+          ruby-packages) title='Update Gem Dependencies' ;;
+          nodejs-packages) title='Update npm Package Dependencies' ;;
         esac
-        directory="${BUMP_DIRECTORY%/}"
-        directory="${directory#./}"
-        if [ "$BUMP_COMMAND" = 'packages' ] && [ -n "$directory" ] && [ "$directory" != '.' ]; then
-          title="${title} in ${directory}"
-        fi
         echo "title=${title}" >> "$GITHUB_OUTPUT"
 
     # Also runs for packages without changes: it then closes a pull request that is no longer needed.

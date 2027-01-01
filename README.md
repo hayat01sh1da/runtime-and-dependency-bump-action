@@ -72,7 +72,7 @@ Of the package managers for Node.js, only pnpm is supported.
 |`pull-request` |`false` |Open or update a pull request. Otherwise the changes stay in the working tree for your own steps. |
 |`token` |`github.token` |Token used to open the pull request. See § 5. |
 |`branch` |`bump/<language>-<command>` |Branch to push. For `packages` in a subdirectory, the directory is appended. |
-|`title-prefix` |(none) |Text put before the title and the commit message, such as `"[Daily] "`. |
+|`title-prefix` |(none) |Text put before the title and the commit message, such as `"[Daily][Ruby] "`. The title does not name the directory, so use this to tell several projects apart. |
 |`reviewers` |(none) |Comma-separated usernames to request a review from. |
 |`assignees` |(none) |Comma-separated usernames to assign. |
 
