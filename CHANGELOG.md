@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2027-01-01
+
+### 1. Changed
+
+- Pull request titles and commit messages for `packages` read `Update pip Library Dependencies`, `Update Gem Dependencies` and `Update npm Package Dependencies`.
+- They no longer end with `in <directory>`, which repeated what `title-prefix` says. Use `title-prefix` to tell several projects in one repository apart.
+
 ## [1.0.0] - 2027-01-01
 
 The first stable release. The inputs and outputs are the same as in 0.2.0, and breaking changes come with a new major version only.
