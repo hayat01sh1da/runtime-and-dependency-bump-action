@@ -165,8 +165,8 @@ runs:
       shell: bash
       env:
         # Pinned so existing action tags keep their behaviour; bumped per action release.
-        SPREEN_BUMP_VERSION: 1.0.0
-        SPREEN_BUMP_NPM_VERSION: 1.0.0
+        SPREEN_BUMP_VERSION: 2.0.0
+        SPREEN_BUMP_NPM_VERSION: 2.0.0
         # Raises the rate limit of the release-notes lookups. A custom `token` is not passed on.
         GH_TOKEN: ${{ github.token }}
         BUMP_LANGUAGE: ${{ inputs.language }}

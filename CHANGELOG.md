@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### 1. Changed
+
+- Bumped the pinned [`spreen-bump`](https://github.com/hayat01sh1da/spreen-bump) version 1.0.0 -> 2.0.0 for all three languages. Only its library interface has breaking changes: the commands that this action runs, and the inputs and outputs, are the same.
+
 ## [1.1.0] - 2027-01-01
 
 ### 1. Changed
