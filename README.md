@@ -3,6 +3,7 @@
 [![CI - Action](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/CI%20-%20Action/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions/workflows/ci--action.yml)
 [![Daily README Update](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/Daily%20README%20Update/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions?query=workflow%3A%22Daily%20README%20Update%22)
 [![Daily Runtime Update - Action](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/Daily%20Runtime%20Update%20-%20Action/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions?query=workflow%3A%22Daily%20Runtime%20Update%20-%20Action%22)
+[![Release - Action](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/workflows/Release%20-%20Action/badge.svg)](https://github.com/hayat01sh1da/runtime-and-dependency-bump-action/actions?query=workflow%3A%22Release%20-%20Action%22)
 
 Keep the Python, Ruby or Node.js version of a repository, and its pip libraries, gems or npm packages, up to date from a scheduled workflow.  
 Each update opens a pull request that explains what changed, with release notes and a dependency graph.  
@@ -100,7 +101,8 @@ Of the package managers for Node.js, only pnpm is supported.
 ## 7. Development
 
 The updates themselves live in [hayat01sh1da/spreen-bump](https://github.com/hayat01sh1da/spreen-bump) — file behaviour issues there, and action-specific issues here.  
-`CI - Action` runs the action against an outdated sample repository for every language and both commands.
+`CI - Action` runs the action against an outdated sample repository for every language and both commands.  
+Pushing a tag `vX.Y.Z` runs `Release - Action`, which publishes the GitHub Release from `CHANGELOG.md` and moves the floating major tag.
 
 ## 8. License
 
