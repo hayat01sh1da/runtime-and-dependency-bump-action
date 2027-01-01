@@ -94,7 +94,7 @@ Of the package managers for Node.js, only pnpm is supported.
 
 ## 6. Versioning
 
-- `@v1` receives fixes and new features automatically; breaking changes come with a new major version. For a fixed version, pin the exact tag (`@v1.0.0`) or a commit SHA.
+- `@v1` receives fixes and new features automatically; breaking changes come with a new major version. For a fixed version, pin the exact tag (`@v1.1.0`) or a commit SHA.
 - Each action release pins an exact `spreen-bump` version, so existing tags keep their behaviour; package upgrades arrive via new action releases.
 
 ## 7. Development
